@@ -1,0 +1,42 @@
+# 数据集和输出结果
+data/
+output/
+model_XGBoost/
+model1_tem_pre/
+model2_T_4-Bias/
+model3_T_mn-Bias/
+model5_MLP/
+model6_MOE/
+model7_DNN/
+model8_RSE/
+model9/
+notebooks/
+src/
+# 环境和缓存
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+
+# 虚拟环境
+venv/
+env/
+.env
+
+# VS Code 配置 (可选，如果不希望提交本地配置)
+.vscode/
+
+# 你的其他包含大量数据、模型的文件夹
+checkpoints/
+models/
+
+# 图像文件
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.svg
+*.ico
+*.tiff
+*.webp
