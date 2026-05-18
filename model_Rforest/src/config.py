@@ -1,45 +1,48 @@
 import os
-from pathlib import Path
-
-# 1. 动态获取当前 config.py 的绝对路径，并向上推导出项目根目录
-# __file__ 定位到 src/config.py
-# parent 一层是 src
-# parent 两层是 model_Rforest
-# parent 三层是 tem_resicit (整个项目的根)
-SRC_DIR = Path(__file__).resolve().parent
-RF_DIR = SRC_DIR.parent
-ROOT_DIR = RF_DIR.parent
-
-# 2. 统一配置各大目录的绝对路径
-# tem_resicit 层级的通用数据
-GLOBAL_DATA_DIR = ROOT_DIR / "data"
-
-# model_Rforest 层级的输入输出
-RF_DATA_DIR = RF_DIR / "data"
-RF_OUTPUT_DIR = RF_DIR / "output"
-RF_RESULTS_DIR = RF_DIR / "results"
-RF_MODELS_DIR = RF_DIR / "models"
-
-# 3. 具体的重要文件路径
-HOURLY_DATA_PATH = GLOBAL_DATA_DIR / "China_Mete2000_hourly_full_2020-2022_tidy.csv"
-META_DATA_PATH = GLOBAL_DATA_DIR / "st_met2176_hourly_updated.csv"
 
 # =====================================================================
-# 版本控制与统一下游调度体系
+# 路径配置
 # =====================================================================
-version = "v3"  # <--- 请在这里手动修改你要定义的版本号 (如 "v1", "v2", "v3"...)
+BASE_DIR = r"E:\my_project\tem_resicit"
 
-# 按照 output/version/脚本名 的标准结构生成父目录
-VERSION_OUTPUT_DIR = RF_OUTPUT_DIR / version
-LATEST_OUTPUT_DIR = RF_OUTPUT_DIR / "latest"
+# 通用基础数据路径
+GLOBAL_DATA_DIR = os.path.join(BASE_DIR, "data")
+HOURLY_DATA_PATH = os.path.join(GLOBAL_DATA_DIR, "China_Mete2000_hourly_full_2020-2022_tidy.csv")
+META_DATA_PATH = os.path.join(GLOBAL_DATA_DIR, "st_met2176_hourly_updated.csv")
 
-# 统一供下游脚本引用的上游"latest"数据快捷路径
-LATEST_TRAIN_DATA_DIR = LATEST_OUTPUT_DIR / "01_train_data_process"
-LATEST_TREE_MODELS_DIR = LATEST_OUTPUT_DIR / "06_tree_model"
-LATEST_PREDICTION_DIR = LATEST_TREE_MODELS_DIR / "prediction"
+# Random Forest专属路径
+RF_DIR = os.path.join(BASE_DIR, "model_Rforest")
+DATA_DIR = os.path.join(RF_DIR, "data")       # 存放拆分好的中间数据
+OUTPUT_DIR = os.path.join(RF_DIR, "output")   # 存放输出日志、图表
+MODEL_DIR = os.path.join(OUTPUT_DIR, "models") # 存放保存的模型
 
-def get_script_output_dir(script_name):
-    """根据统一规范 output/version/script_name 获取专属输出目录并创建"""
-    out_dir = VERSION_OUTPUT_DIR / script_name
-    out_dir.mkdir(parents=True, exist_ok=True)
-    return out_dir
+INPUT_DATA_PATH = os.path.join(DATA_DIR, "rf_pretrain_data.csv")
+
+# 自动创建所需目录
+for d in [DATA_DIR, OUTPUT_DIR, MODEL_DIR]:
+    os.makedirs(d, exist_ok=True)
+
+# =====================================================================
+# 训练参数与特征配置
+# =====================================================================
+# 预测目标 (例如预测 4定时的真实误差 e_4)
+TARGET_COL = 'e_4'
+
+# 必然会引发数据泄漏以及属于不同目标的字段（必须从特征矩阵 X 中删除）
+# 包括：真值 T_24 系列，以及时间戳对象 (date_only)，另一个目标 (e_mn)，用于汇总的 year 等
+LEAKAGE_COLS = [
+    'date_only', 'year', 'season', 
+    'T_24', 'PRE_24_daily', 'T_max_24', 'T_min_24', 
+    'e_4', 'e_mn', 'T_mn'
+]
+
+# Random Forest 参数配置
+RF_PARAMS = {
+    'n_estimators': 200,   
+    'max_depth': 12,
+    'min_samples_split': 10,
+    'min_samples_leaf': 4,
+    'max_features': 0.8,
+    'random_state': 42,
+    'n_jobs': -1  # 调用所有 CPU 核心
+}

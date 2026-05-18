@@ -9,15 +9,16 @@ import os
 import sys
 import gc
 from datetime import datetime
-from output_utils import refresh_latest_shortcuts
 from config import *
 
+# 兼容之前的逻辑
 original_data_path = HOURLY_DATA_PATH
-output_roots = RF_OUTPUT_DIR
+output_roots = OUTPUT_DIR
 script_name = "01_train_data_process"
 
-# 通过规范接口获取专属路径：output/version/01_train_data_process
-output_dir = get_script_output_dir(script_name)
+# 直接将输出数据存放在 data 目录中
+output_dir = r"E:\my_project\tem_resicit\model_Rforest\data"
+os.makedirs(output_dir, exist_ok=True)
 
 pretrain_data_path = os.path.join(output_dir, "rf_pretrain_data.csv")
 train_data_path = os.path.join(output_dir, "rf_train_data.csv")
@@ -40,7 +41,7 @@ print(f"原始数据读取完成，数据形状: {df_raw.shape}")
 # 内存优化：将默认的 float64 降级为 float32，将极大释放物理连续内存的压力
 float_cols = df_raw.select_dtypes(include=['float64']).columns
 df_raw[float_cols] = df_raw[float_cols].astype('float32')
-gc.collect()
+gc.collect() 
 
 
 # =====================================================================
@@ -204,6 +205,14 @@ print(f"  -> 发布成功: {yearly_csv_path}")
 # =====================================================================
 print("12.准备输出最终特征池...")
 print(f"日聚合与特征提取完成! 获得日维度数据形状: {df_daily.shape}")
+
+print("-> 正在合并经纬度与海拔特征 (lat, lon, alt) ...")
+df_meta = pd.read_csv(META_DATA_PATH)[['site', 'lat', 'lon', 'alt']]
+# 确保合并时 site 类型一致避免 match 失败
+df_daily['site'] = df_daily['site'].astype(str)
+df_meta['site'] = df_meta['site'].astype(str)
+df_daily = pd.merge(df_daily, df_meta, on='site', how='left')
+
 print("\n--- 特征丢弃与重构结果核对 ---")
 original_features = set(df_raw.columns)
 dropped_features = original_features - {'site'}  # site没丢
@@ -219,9 +228,9 @@ feature_list_df = pd.DataFrame({'Selected_Features': df_daily.columns})
 feature_list_df.to_csv(output_selected_features, index=False)
 
 print(f"13.保存带有基础特征的数据至: {pretrain_data_path}")
-# 保留 site 以供下游站点定位，抛弃掉 year/season/date 等辅助绘图但不进模型的列
+# 保留 site, date_only, year 供下游模块做时间划分等辅助功能，抛弃无关绘图列
 rf_train_ready = df_daily.drop(
-    columns=['date_only', 'year', 'season'], errors='ignore')
+    columns=['season'], errors='ignore')
 rf_train_ready.to_csv(pretrain_data_path, index=False)
 print("保存完毕，可立即投入基线 (Baseline) 树模型的预训练与重要特征筛选环节！")
 
@@ -231,5 +240,5 @@ print("保存完毕，可立即投入基线 (Baseline) 树模型的预训练与�
 # 作用：将上述生成的所有表格完整复刻到一个叫 latest 的固定目录，解除下游寻址的心智负担
 # =====================================================================
 
-# 流程末尾触发全局同步接力棒
-refresh_latest_shortcuts(output_dir, RF_OUTPUT_DIR, script_name)
+# 流程末尾触发全局同步接力棒（已修改为直接存至 data 目录，故注释掉）
+# refresh_latest_shortcuts(output_dir, RF_OUTPUT_DIR, script_name)
