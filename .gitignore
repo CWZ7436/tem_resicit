@@ -1,6 +1,8 @@
 # 数据集和输出结果
 data/
 output/
+
+# 其他模型文件夹
 model_XGBoost/
 model1_tem_pre/
 model2_T_4-Bias/
@@ -11,7 +13,16 @@ model7_DNN/
 model8_RSE/
 model9/
 notebooks/
-src/
+model_LightGBM/
+# 忽略 model_Rforest 中的所有内容，除了 src/
+# 使用 `model_Rforest/*` 忽略子项而保留目录本身，以便后续用 `!` 重新包含子路径。
+model_Rforest/*
+!model_Rforest/
+!model_Rforest/src/
+!model_Rforest/src/**
+
+# 顶级 src/（如果存在）
+/src/
 # 环境和缓存
 __pycache__/
 *.py[cod]
